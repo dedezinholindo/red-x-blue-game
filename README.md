@@ -8,6 +8,8 @@ Quiz de treino em cybersecurity, em português: cada seção tem um lado **red**
 Seções: Active Directory, Web, revisão de firewall, cloud (AWS, GCP, Azure, Cognito),
 IA e segurança, thick client, API, red team, DevSecOps, Wi-Fi e mobile.
 
+Mais de 2.000 itens.
+
 Jogos: verdadeiro ou falso, complete o parágrafo, descrição → nome, nome → descrição,
 ache a falha e ordene os passos.
 

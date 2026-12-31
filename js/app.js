@@ -10,7 +10,7 @@
   }
 
   const store = Engine.createStore();
-  const APP_NAME = 'Red x Blue';
+  const APP_NAME = 'Red x Blue Game';
   const TEAM_WORD = { r: 'red', b: 'blue' };
   const PHRASES = {
     vf: 'Julgue a afirmação.',
