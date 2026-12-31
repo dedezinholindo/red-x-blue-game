@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E0E10">
+  <title>Red x Blue Game</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <a class="brand" href="#/">Red x Blue</a>
+      <button type="button" class="top-action" id="top-action" hidden></button>
+    </div>
+  </header>
+  <div class="stripe" id="stripe" hidden></div>
+  <p class="storage-warning wrap" id="storage-warning" hidden>O progresso não será salvo neste navegador.</p>
+
+  <main class="wrap" id="app"></main>
+  <noscript><p class="wrap noscript">Ative o JavaScript para jogar.</p></noscript>
+
+  <div class="sr-only" id="live" aria-live="polite"></div>
+
+  <dialog id="leave-dialog" aria-labelledby="leave-title" aria-describedby="leave-text">
+    <h2 id="leave-title">Sair da rodada?</h2>
+    <p id="leave-text">As respostas já enviadas ficam salvas.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn-line" data-close autofocus>Continuar jogando</button>
+      <button type="button" class="btn" id="leave-confirm">Sair</button>
+    </div>
+  </dialog>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-text">
+    <h2 id="reset-title">Zerar todo o progresso?</h2>
+    <p id="reset-text">Vistos, erros e melhores resultados de todas as seções serão apagados.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn-line" data-close autofocus>Cancelar</button>
+      <button type="button" class="btn btn-danger" id="reset-confirm">Zerar</button>
+    </div>
+  </dialog>
+
+  <script src="data/ad.js"></script>
+  <script src="data/web.js"></script>
+  <script src="data/firewall.js"></script>
+  <script src="data/cloud.js"></script>
+  <script src="data/ai.js"></script>
+  <script src="data/thick.js"></script>
+  <script src="data/api.js"></script>
+  <script src="data/redteam.js"></script>
+  <script src="data/devsecops.js"></script>
+  <script src="data/wifi.js"></script>
+  <script src="data/mobile.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
