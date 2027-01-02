@@ -3,31 +3,46 @@
   'use strict';
 
   const SECTIONS = [
-    { id: 'ad', name: 'Active Directory', min: 112 },
-    { id: 'web', name: 'Web', min: 112 },
-    { id: 'firewall', name: 'Revisão de firewall', min: 112 },
-    { id: 'cloud', name: 'Cloud (AWS, GCP, Azure, Cognito)', min: 112 },
-    { id: 'ai', name: 'IA e segurança', min: 224 },
-    { id: 'thick', name: 'Thick client', min: 102 },
-    { id: 'api', name: 'API', min: 112 },
-    { id: 'redteam', name: 'Red team', min: 112 },
-    { id: 'devsecops', name: 'DevSecOps', min: 112 },
-    { id: 'wifi', name: 'Wi-Fi', min: 112 },
-    { id: 'mobile', name: 'Mobile (iOS e Android)', min: 112 }
+    { id: 'ad', name: 'Active Directory', name_en: 'Active Directory', min: 112 },
+    { id: 'web', name: 'Web', name_en: 'Web', min: 112 },
+    { id: 'firewall', name: 'Revisão de firewall', name_en: 'Firewall review', min: 112 },
+    { id: 'cloud', name: 'Cloud (AWS, GCP, Azure, Cognito)', name_en: 'Cloud (AWS, GCP, Azure, Cognito)', min: 112 },
+    { id: 'ai', name: 'IA e segurança', name_en: 'AI and security', min: 224 },
+    { id: 'thick', name: 'Thick client', name_en: 'Thick client', min: 102 },
+    { id: 'api', name: 'API', name_en: 'API', min: 112 },
+    { id: 'redteam', name: 'Red team', name_en: 'Red team', min: 112 },
+    { id: 'devsecops', name: 'DevSecOps', name_en: 'DevSecOps', min: 112 },
+    { id: 'wifi', name: 'Wi-Fi', name_en: 'Wi-Fi', min: 112 },
+    { id: 'mobile', name: 'Mobile (iOS e Android)', name_en: 'Mobile (iOS and Android)', min: 112 }
   ];
   const TYPES = [
-    { t: 'vf', name: 'Verdadeiro ou falso', quota: 14 },
-    { t: 'cloze', name: 'Complete o parágrafo', quota: 10 },
-    { t: 'd2n', name: 'Que nome é esse?', quota: 12 },
-    { t: 'n2d', name: 'O que é isso?', quota: 10 },
-    { t: 'line', name: 'Ache a falha', quota: 6 },
-    { t: 'order', name: 'Ordene os passos', quota: 4 }
+    { t: 'vf', name: 'Verdadeiro ou falso', name_en: 'True or false', quota: 14 },
+    { t: 'cloze', name: 'Complete o parágrafo', name_en: 'Fill in the blanks', quota: 10 },
+    { t: 'd2n', name: 'Que nome é esse?', name_en: 'What is this called?', quota: 12 },
+    { t: 'n2d', name: 'O que é isso?', name_en: 'What is it?', quota: 10 },
+    { t: 'line', name: 'Ache a falha', name_en: 'Find the flaw', quota: 6 },
+    { t: 'order', name: 'Ordene os passos', name_en: 'Order the steps', quota: 4 }
   ];
   const TEAMS = [
     { s: 'r', id: 'red', name: 'Red team' },
     { s: 'b', id: 'blue', name: 'Blue team' }
   ];
   const ROUND_SIZE = 10;
+  let LANG = 'pt';
+  function setLang(lang) { LANG = lang === 'en' ? 'en' : 'pt'; }
+  function sectionName(section) { return LANG === 'en' && section.name_en ? section.name_en : section.name; }
+  function typeName(type) { return LANG === 'en' && type.name_en ? type.name_en : type.name; }
+  function localize(sectionId, item, id) {
+    if (LANG !== 'en') return item;
+    const bank = typeof window !== 'undefined' ? window.BANK_EN : undefined;
+    const ov = bank && bank[sectionId] && bank[sectionId][id];
+    if (!ov) return item;
+    const out = { t: item.t, s: item.s, q: ov.q !== undefined ? ov.q : item.q, e: ov.e !== undefined ? ov.e : item.e };
+    if (item.a !== undefined) out.a = ov.a !== undefined ? ov.a : item.a;
+    if (item.d !== undefined) out.d = ov.d !== undefined ? ov.d : item.d;
+    if (item.lines !== undefined) out.lines = ov.lines !== undefined ? ov.lines : item.lines;
+    return out;
+  }
 
   const hasTeam = team => team === 'r' || team === 'b';
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -94,7 +109,7 @@
       const id = itemId(sectionId, item);
       if (ids.has(id)) continue;
       ids.add(id);
-      entries.push({ id, section: sectionId, item });
+      entries.push({ id, section: sectionId, item: localize(sectionId, item, id) });
     }
     return entries;
   }
@@ -324,7 +339,8 @@
   }
 
   const Engine = { SECTIONS, TYPES, TEAMS, ROUND_SIZE, quota, minItems, isValidItem, itemId,
-    getEntries, counts, buildRound, shuffle, prepare, isComplete, check, createStore };
+    getEntries, counts, buildRound, shuffle, prepare, isComplete, check, createStore,
+    setLang, sectionName, typeName };
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
 })();

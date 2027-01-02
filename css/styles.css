@@ -100,6 +100,19 @@ button, a, label { touch-action: manipulation; }
   color: var(--paper);
 }
 .topbar :focus-visible { outline-color: var(--paper); }
+.top-right { display: flex; align-items: center; gap: 12px; }
+.langs { display: flex; flex: none; }
+.langs button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  background: none;
+  border: 1px solid var(--edge);
+  color: var(--paper);
+  font-weight: 600;
+}
+.langs button + button { border-left: 0; }
+.langs [aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 .stripe { height: 6px; background: var(--team); }
 .storage-warning { padding-block: 8px; font-size: .875rem; border-bottom: 1px solid var(--rule); }
 .noscript { padding-block: 24px; }

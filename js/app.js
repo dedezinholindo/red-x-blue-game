@@ -5,21 +5,19 @@
   const Engine = window.Engine;
   const app = document.getElementById('app');
   if (!Engine) {
-    app.textContent = 'Não foi possível carregar o jogo. Confira se a pasta js está junto do index.html.';
+    app.textContent = t('noEngine');
     return;
   }
 
   const store = Engine.createStore();
   const APP_NAME = 'Red x Blue Game';
+  const LANG_KEY = 'cyber-trainer:lang';
+  let lang = 'pt';
+  try { const sv = localStorage.getItem(LANG_KEY); if (sv === 'en' || sv === 'pt') lang = sv; else if (!/^pt/i.test(navigator.language || '')) lang = 'en'; } catch (e) { /* padrão pt */ }
+  Engine.setLang(lang);
+  const t = (key, vars) => window.STRINGS[lang][key].replace(/\{(\w+)\}/g, (_, n) => (vars && vars[n] !== undefined) ? vars[n] : '');
   const TEAM_WORD = { r: 'red', b: 'blue' };
-  const PHRASES = {
-    vf: 'Julgue a afirmação.',
-    cloze: 'Preencha as lacunas.',
-    d2n: 'Leia a descrição e escolha o nome.',
-    n2d: 'Leia o nome e escolha a descrição.',
-    line: 'Toque na linha errada.',
-    order: 'Monte a sequência certa.'
-  };
+  const phraseFor = kind => t('phrase_' + kind);
   const ICONS = {
     check: 'M4 12.5l5 5L20 6.5',
     x: 'M6 6l12 12M18 6L6 18',
@@ -70,11 +68,11 @@
     return svg;
   }
 
-  const tag = (ok, label) => el('span', { class: 'tag' }, icon(ok ? 'check' : 'x'), label || (ok ? 'Certa' : 'Sua resposta'));
+  const tag = (ok, label) => el('span', { class: 'tag' }, icon(ok ? 'check' : 'x'), label || (ok ? t('tagRight') : t('tagYours')));
   const sectionById = id => Engine.SECTIONS.find(section => section.id === id);
   const typeById = t => Engine.TYPES.find(type => type.t === t);
   const hasData = id => Array.isArray(window.BANK && window.BANK[id]);
-  const teamLabel = (id, team) => sectionById(id).name + ', ' + TEAM_WORD[team];
+  const teamLabel = (id, team) => Engine.sectionName(sectionById(id)) + ', ' + TEAM_WORD[team];
 
   function announce(message) {
     live.textContent = '';
@@ -82,10 +80,11 @@
   }
 
   function checkStorage() {
+    warning.textContent = t('storage');
     warning.hidden = store.persistent;
   }
 
-  function setChrome({ team, strip = false, action, handler, narrow = false }) {
+  function setChrome({ team, strip = false, action, handler, narrow = false, backIcon = false }) {
     if (team) document.body.dataset.team = team;
     else delete document.body.dataset.team;
     stripe.hidden = !strip;
@@ -93,7 +92,7 @@
     topAction.hidden = !action;
     topAction.replaceChildren();
     if (action) {
-      if (action === 'Voltar') topAction.append(icon('back'));
+      if (backIcon) topAction.append(icon('back'));
       topAction.append(action);
     }
     app.classList.toggle('narrow', narrow);
@@ -116,16 +115,16 @@
     setChrome({});
     const title = heading(APP_NAME);
     const nodes = [title,
-      el('p', { class: 'lead', text: 'Ataque de um lado, correção do outro. Escolha uma seção.' })];
+      el('p', { class: 'lead', text: t('lead') })];
 
     if (!Engine.SECTIONS.some(section => hasData(section.id))) {
-      nodes.push(el('p', { class: 'lead', text: 'Nenhuma pergunta carregada. Confira se a pasta data está junto do index.html.' }));
+      nodes.push(el('p', { class: 'lead', text: t('noData') }));
     } else {
       // A maior seção abre a lista, em largura total.
       const ordered = [...Engine.SECTIONS].sort((a, b) => (b.id === 'ai') - (a.id === 'ai'));
       nodes.push(el('ul', { class: 'sections' }, ordered.map(sectionRow)));
       nodes.push(el('div', { class: 'home-foot' },
-        el('button', { type: 'button', class: 'btn-text', text: 'Zerar progresso', onclick: () => openDialog(resetDialog) })));
+        el('button', { type: 'button', class: 'btn-text', text: t('reset'), onclick: () => openDialog(resetDialog) })));
     }
     show('', nodes, focus ? title : null);
   }
@@ -134,8 +133,8 @@
     const item = el('li', { class: section.id === 'ai' ? 'wide' : '' });
     if (!hasData(section.id)) {
       item.append(el('div', { class: 'section-row' },
-        el('h2', { text: section.name }),
-        el('span', { class: 'note', text: 'Não foi possível carregar as perguntas' })));
+        el('h2', { text: Engine.sectionName(section) }),
+        el('span', { class: 'note', text: t('loadFail') })));
       return item;
     }
     const red = store.stats(Engine.getEntries(section.id, { team: 'r' }));
@@ -150,10 +149,10 @@
     item.append(el('a', {
       class: 'section-row',
       href: '#/' + section.id,
-      'aria-label': section.name + ', ' + seen + ' de ' + total + ' vistos, ' + red.seen + ' no red e ' + blue.seen + ' no blue'
+      'aria-label': t('ariaSection', { name: Engine.sectionName(section), seen, total, r: red.seen, b: blue.seen })
     },
-      el('h2', { text: section.name }),
-      el('span', { class: 'note', text: seen + ' de ' + total + ' vistos' }),
+      el('h2', { text: Engine.sectionName(section) }),
+      el('span', { class: 'note', text: t('seenOf', { a: seen, b: total }) }),
       el('div', { class: 'meter', 'aria-hidden': 'true' }, bar(red), bar(blue))));
     return item;
   }
@@ -162,27 +161,27 @@
 
   function renderTeams(id) {
     round = null;
-    setChrome({ action: 'Voltar', handler: () => { location.hash = '#/'; } });
-    const title = heading(sectionById(id).name, { class: 'crumb' });
+    setChrome({ action: t('back'), backIcon: true, handler: () => { location.hash = '#/'; } });
+    const title = heading(Engine.sectionName(sectionById(id)), { class: 'crumb' });
     const side = (team, name, desc) => {
       const stats = store.stats(Engine.getEntries(id, { team }));
       const best = store.best(id, team);
       return el('a', { class: 'team team-' + TEAM_WORD[team], href: '#/' + id + '/' + team },
         el('span', { class: 'team-name', text: name }),
         el('span', { class: 'team-desc', text: desc }),
-        el('span', { class: 'team-stat', text: stats.seen + ' de ' + stats.total + ' vistos' }),
-        el('span', { class: 'team-stat', text: best ? 'Melhor rodada: ' + best.score + ' de ' + best.total : 'Nenhuma rodada ainda' }));
+        el('span', { class: 'team-stat', text: t('seenOf', { a: stats.seen, b: stats.total }) }),
+        el('span', { class: 'team-stat', text: best ? t('best', { s: best.score, t: best.total }) : t('noRound') }));
     };
-    show(sectionById(id).name, [title, el('div', { class: 'teams' },
-      side('r', 'Red', 'Como o ataque funciona.'),
-      side('b', 'Blue', 'Como detectar e corrigir.'))], title);
+    show(Engine.sectionName(sectionById(id)), [title, el('div', { class: 'teams' },
+      side('r', 'Red', t('teamRedDesc')),
+      side('b', 'Blue', t('teamBlueDesc')))], title);
   }
 
   /* modo */
 
   function renderModes(id, team) {
     round = null;
-    setChrome({ team, strip: true, action: 'Voltar', handler: () => { location.hash = '#/' + id; } });
+    setChrome({ team, strip: true, action: t('back'), backIcon: true, handler: () => { location.hash = '#/' + id; } });
     const entries = Engine.getEntries(id, { team });
     const title = heading(teamLabel(id, team));
     const size = count => Math.min(Engine.ROUND_SIZE, count);
@@ -191,26 +190,26 @@
       type: 'button', class: 'mix', disabled: !entries.length,
       onclick: () => startRound(id, team, 'mix')
     },
-      el('strong', { text: 'Tudo misturado' }),
-      el('span', { text: entries.length ? size(entries.length) + ' itens sorteados' : 'Sem itens ainda' }));
+      el('strong', { text: t('mix') }),
+      el('span', { text: entries.length ? t('mixCount', { n: size(entries.length) }) : t('noItems') }));
 
     const rows = Engine.TYPES.map(type => {
       const stats = store.stats(Engine.getEntries(id, { team, type: type.t }));
-      let phrase = PHRASES[type.t];
-      if (stats.total && stats.total < Engine.ROUND_SIZE) phrase += ' Rodada de ' + stats.total + ' itens.';
+      let phrase = phraseFor(type.t);
+      if (stats.total && stats.total < Engine.ROUND_SIZE) phrase += t('roundOf', { n: stats.total });
       return el('li', null, el('button', {
         type: 'button', class: 'mode', disabled: !stats.total,
         onclick: () => startRound(id, team, type.t)
       },
-        el('span', null, el('strong', { text: type.name }), el('small', { text: phrase })),
-        el('span', { class: 'count', text: stats.total ? stats.seen + ' de ' + stats.total + ' vistos' : 'Sem itens ainda' })));
+        el('span', null, el('strong', { text: Engine.typeName(type) }), el('small', { text: phrase })),
+        el('span', { class: 'count', text: stats.total ? t('seenOf', { a: stats.seen, b: stats.total }) : t('noItems') })));
     });
 
     const wrong = store.stats(entries).wrong;
     const review = el('div', { class: 'review' }, el('button', {
       type: 'button', class: 'mode', disabled: !wrong,
       onclick: () => startRound(id, team, 'review')
-    }, el('span', null, el('strong', { text: wrong ? 'Revisar erros (' + wrong + ')' : 'Nenhum erro para revisar' }))));
+    }, el('span', null, el('strong', { text: wrong ? t('reviewErrors', { n: wrong }) : t('noErrors') }))));
 
     show(teamLabel(id, team), [title, mix, el('ul', { class: 'modes' }, rows), review], title);
   }
@@ -228,7 +227,7 @@
     }
     if (!questions.length) { renderModes(id, team); return; }
     round = { id, team, kind, review, questions, index: 0, results: [], score: 0, finished: false };
-    setChrome({ team, strip: true, action: 'Menu', handler: askLeaveToModes, narrow: true });
+    setChrome({ team, strip: true, action: t('menu'), handler: askLeaveToModes, narrow: true });
     renderItem();
   }
 
@@ -249,11 +248,11 @@
         class: i < round.results.length ? (round.results[i].correct ? 'ok' : 'bad') : (i === round.index ? 'now' : '')
       })));
     const updateScore = () => {
-      score.textContent = 'Item ' + (round.index + 1) + ' de ' + total + '   Acertos: ' + round.score;
+      score.textContent = t('item', { a: round.index + 1, b: total }) + t('hits', { n: round.score });
     };
     updateScore();
 
-    const submit = el('button', { type: 'submit', class: 'btn', text: 'Enviar', disabled: true });
+    const submit = el('button', { type: 'submit', class: 'btn', text: t('submit'), disabled: true });
     state.submit = submit;
     state.changed = () => {
       submit.disabled = !Engine.isComplete(q, state.response);
@@ -287,7 +286,7 @@
       el('div', { class: 'round-head' },
         el('h1', { class: 'crumb', text: teamLabel(round.id, round.team) }), score),
       segments,
-      el('h2', { class: 'kind', text: typeById(q.t).name }),
+      el('h2', { class: 'kind', text: Engine.typeName(typeById(q.t)) }),
       form
     ], view.focus);
   }
@@ -306,16 +305,16 @@
 
     state.view.reveal(result);
 
-    const verdict = result.correct ? 'Certo.' : 'Errado.';
+    const verdict = result.correct ? t('right') : t('wrong');
     feedback.classList.toggle('bad', !result.correct);
     feedback.append(el('h3', { text: verdict }));
     let spoken = verdict;
     if (!result.correct && (q.t === 'cloze' || q.t === 'order')) {
-      feedback.append(el('p', { text: 'Resposta certa:' }), answerNode(q, result.expected));
-      spoken += ' Resposta certa: ' + result.expected.map(i => q.options[i]).join(', ') + '.';
+      feedback.append(el('p', { text: t('rightAnswer') }), answerNode(q, result.expected));
+      spoken += ' ' + t('rightAnswer') + ' ' + result.expected.map(i => q.options[i]).join(', ') + '.';
     }
     if (q.t === 'line') {
-      const where = 'A falha está na linha ' + (result.expected + 1) + '.';
+      const where = t('flawLine', { n: result.expected + 1 });
       feedback.append(el('p', { text: where }));
       spoken += ' ' + where;
     }
@@ -325,7 +324,7 @@
 
     const { submit } = state;
     submit.disabled = false;
-    submit.textContent = round.index === round.questions.length - 1 ? 'Ver resultado' : 'Próxima';
+    submit.textContent = round.index === round.questions.length - 1 ? t('seeResult') : t('next');
     submit.focus({ preventScroll: true });
 
     const box = feedback.getBoundingClientRect();
@@ -344,8 +343,8 @@
   function answerNode(q, expected) {
     if (q.t === 'order') return el('ol', null, expected.map(i => el('li', { class: 'text', text: q.options[i] })));
     let text;
-    if (q.t === 'vf') text = expected ? 'Verdadeiro' : 'Falso';
-    else if (q.t === 'line') text = 'linha ' + (expected + 1) + ': ' + q.lines[expected].trim();
+    if (q.t === 'vf') text = expected ? t('trueLabel') : t('falseLabel');
+    else if (q.t === 'line') text = t('line') + ' ' + (expected + 1) + ': ' + q.lines[expected].trim();
     else if (q.t === 'cloze') text = expected.map(i => q.options[i]).join(', ');
     else text = q.options[expected];
     return el('p', { text });
@@ -403,14 +402,14 @@
     const { q } = state;
     const inputs = [];
     const faces = [];
-    const hint = el('p', { class: 'note code-note', text: 'Toque numa linha. Selecionada: nenhuma.' });
+    const hint = el('p', { class: 'note code-note', text: t('tapLine', { sel: t('selectedNone') }) });
     const lines = q.lines.map((line, i) => {
       const input = el('input', {
         type: 'radio', name: 'resposta',
         onchange: () => {
           state.response = i;
           round.dirty = true;
-          hint.textContent = 'Toque numa linha. Selecionada: linha ' + (i + 1) + '.';
+          hint.textContent = t('tapLine', { sel: t('selectedLine', { n: i + 1 }) });
           state.changed();
         }
       });
@@ -432,12 +431,12 @@
         inputs[i].focus();
       },
       reveal(result) {
-        hint.textContent = 'Selecionada: linha ' + (state.response + 1) + '.';
+        hint.textContent = t('selected', { n: state.response + 1 });
         inputs.forEach((input, i) => {
           input.disabled = true;
           if (i === result.expected) {
             faces[i].classList.add('right');
-            faces[i].append(tag(true, 'Falha'));
+            faces[i].append(tag(true, t('tagFlaw')));
           } else if (i === state.response) {
             faces[i].classList.add('wrong');
             faces[i].append(tag(false));
@@ -460,7 +459,7 @@
         filled[i] = null;
         active = i;
         update();
-        if (had) announce('Lacuna ' + (i + 1) + ' esvaziada.');
+        if (had) announce(t('blankEmptied', { n: i + 1 }));
       }
     }));
     const chips = q.options.map((option, index) => el('button', {
@@ -478,7 +477,7 @@
         if (filled[i] === null) { active = i; break; }
       }
       update();
-      announce('Lacuna ' + (slot + 1) + ': ' + q.options[index]);
+      announce(t('blankSet', { n: slot + 1, v: q.options[index] }));
       if (filled.every(value => value !== null)) state.submit.focus({ preventScroll: true });
       else (chips.find((chip, i) => i > index && !chip.disabled) || chips.find(chip => !chip.disabled)).focus();
     }
@@ -488,8 +487,7 @@
         const value = filled[i] === null ? '' : q.options[filled[i]];
         blank.textContent = value;
         blank.classList.toggle('active', i === active);
-        const name = 'Lacuna ' + (i + 1) + ' de ' + filled.length;
-        blank.setAttribute('aria-label', value ? name + ': ' + value + '. Ative para remover' : name + ', vazia');
+        blank.setAttribute('aria-label', value ? t('blankRemove', { n: i + 1, t: filled.length, v: value }) : t('blankEmpty', { n: i + 1, t: filled.length }));
       });
       chips.forEach((chip, i) => { chip.disabled = filled.includes(i); });
       round.dirty = filled.some(value => value !== null);
@@ -501,7 +499,7 @@
       text.append(part);
       if (i < blanks.length) text.append(blanks[i]);
     });
-    const bank = el('div', { class: 'bank', role: 'group', 'aria-label': 'Opções' }, chips);
+    const bank = el('div', { class: 'bank', role: 'group', 'aria-label': t('options') }, chips);
     update();
 
     return {
@@ -516,7 +514,7 @@
           blank.classList.remove('active');
           blank.classList.add(ok ? 'right' : 'wrong');
           blank.removeAttribute('aria-label');
-          blank.replaceChildren(el('span', { class: 'sr-only', text: 'Lacuna ' + (i + 1) + ': ' }),
+          blank.replaceChildren(el('span', { class: 'sr-only', text: t('blankSr', { n: i + 1 }) }),
             q.options[filled[i]], tag(ok));
         });
       }
@@ -532,16 +530,16 @@
     const list = el('ol');
     const pool = el('ul');
     const clear = el('button', {
-      type: 'button', class: 'btn-text', text: 'Recomeçar',
+      type: 'button', class: 'btn-text', text: t('restart'),
       onclick: () => {
         slots.fill(null);
         update();
-        announce('Sequência esvaziada.');
+        announce(t('seqEmptied'));
         focusPool(0);
       }
     });
-    const poolCol = el('div', { class: 'pool-col' }, el('h3', { text: 'Passos disponíveis' }), pool, clear);
-    const slotsCol = el('div', { class: 'slots-col' }, el('h3', { text: 'Sua ordem' }), list);
+    const poolCol = el('div', { class: 'pool-col' }, el('h3', { text: t('stepsAvail') }), pool, clear);
+    const slotsCol = el('div', { class: 'slots-col' }, el('h3', { text: t('yourOrder') }), list);
     const legend = el('p', { class: 'question', tabIndex: -1, text: q.q });
     const area = el('div', { class: 'order' }, slotsCol, poolCol);
 
@@ -558,7 +556,7 @@
       if (slot < 0) return;
       slots[slot] = index;
       update();
-      announce(q.options[index] + ' na posição ' + (slot + 1) + ' de ' + total);
+      announce(t('placedAt', { s: q.options[index], p: slot + 1, t: total }));
       focusPool(position);
     }
 
@@ -566,7 +564,7 @@
       const index = slots[slot];
       slots[slot] = null;
       update();
-      announce(q.options[index] + ' voltou para os passos disponíveis.');
+      announce(t('returnedStep', { s: q.options[index] }));
       const button = stepButtons().find(node => node.dataset.index === String(index));
       if (button) button.focus();
     }
@@ -575,7 +573,7 @@
       const target = slot + delta;
       [slots[slot], slots[target]] = [slots[target], slots[slot]];
       update();
-      announce(q.options[slots[target]] + ' na posição ' + (target + 1) + ' de ' + total);
+      announce(t('placedAt', { s: q.options[slots[target]], p: target + 1, t: total }));
       const row = list.children[target];
       let button = row.querySelector('[data-dir="' + delta + '"]');
       if (button.disabled) button = row.querySelector('[data-dir="' + -delta + '"]');
@@ -596,15 +594,15 @@
       list.replaceChildren(...slots.map((index, slot) => {
         let body;
         if (index === null) {
-          body = el('span', { class: 'slot-empty', text: slot === nextEmpty ? 'Próximo passo' : '' });
+          body = el('span', { class: 'slot-empty', text: slot === nextEmpty ? t('nextStep') : '' });
         } else {
           const name = q.options[index];
           body = el('div', { class: 'slot-body' },
             el('button', {
-              type: 'button', class: 'step', 'aria-label': 'Remover: ' + name,
+              type: 'button', class: 'step', 'aria-label': t('remove') + name,
               onclick: () => remove(slot)
             }, el('span', { class: 'text', text: name }), icon('x')),
-            el('span', { class: 'arrows' }, arrow(slot, -1, name, 'Subir'), arrow(slot, 1, name, 'Descer')));
+            el('span', { class: 'arrows' }, arrow(slot, -1, name, t('up')), arrow(slot, 1, name, t('down'))));
         }
         return el('li', { class: 'slot' }, el('span', { class: 'slot-n', 'aria-hidden': 'true', text: String(slot + 1) }), body);
       }));
@@ -657,36 +655,36 @@
       const previous = store.best(id, team);
       record = store.saveResult(id, team, score, total) && Boolean(previous);
     }
-    setChrome({ team, strip: true, action: 'Voltar', handler: () => renderModes(id, team), narrow: true });
+    setChrome({ team, strip: true, action: t('back'), backIcon: true, handler: () => renderModes(id, team), narrow: true });
 
     const wrong = store.stats(Engine.getEntries(id, { team })).wrong;
-    const title = heading(score + ' de ' + total);
+    const title = heading(t('resultOf', { a: score, b: total }));
     const ratio = total ? score / total : 0;
     const nodes = [
       el('p', { class: 'crumb', text: teamLabel(id, team) }),
       title,
-      el('p', { class: 'lead', text: ratio === 1 ? 'Rodada perfeita.' : ratio >= 0.7 ? 'Bom resultado.' : 'Vale revisar os erros.' })
+      el('p', { class: 'lead', text: ratio === 1 ? t('perfect') : ratio >= 0.7 ? t('good') : t('keep') })
     ];
-    if (record) nodes.push(el('p', { class: 'lead', text: 'Novo melhor resultado.' }));
-    if (review && !wrong) nodes.push(el('p', { class: 'lead', text: 'Nenhum erro pendente aqui.' }));
+    if (record) nodes.push(el('p', { class: 'lead', text: t('record') }));
+    if (review && !wrong) nodes.push(el('p', { class: 'lead', text: t('nonePending') }));
 
     nodes.push(el('div', { class: 'actions' },
       el('button', {
-        type: 'button', class: 'btn', text: 'Jogar outra rodada',
+        type: 'button', class: 'btn', text: t('playAgain'),
         onclick: () => startRound(id, team, review ? 'mix' : kind)
       }),
-      wrong > 0 && el('button', { type: 'button', class: 'btn-line', text: 'Revisar erros', onclick: () => startRound(id, team, 'review') }),
-      el('button', { type: 'button', class: 'btn-line', text: 'Escolher outro modo', onclick: () => renderModes(id, team) })));
+      wrong > 0 && el('button', { type: 'button', class: 'btn-line', text: t('reviewErr'), onclick: () => startRound(id, team, 'review') }),
+      el('button', { type: 'button', class: 'btn-line', text: t('otherMode'), onclick: () => renderModes(id, team) })));
 
     const misses = results.filter(result => !result.correct);
     if (misses.length) {
       nodes.push(el('ul', { class: 'misses' }, misses.map(({ q, expected }) => el('li', null,
         el('p', { text: q.q }),
-        el('p', { text: 'Resposta certa:' }),
+        el('p', { text: t('rightAnswer') }),
         answerNode(q, expected),
         el('p', { text: q.explanation })))));
     }
-    show('Resultado, ' + teamLabel(id, team), nodes, title);
+    show(t('resultTitle', { t: teamLabel(id, team) }), nodes, title);
   }
 
   /* diálogos */
@@ -737,7 +735,7 @@
     closeDialog(resetDialog);
     store.reset();
     renderHome();
-    announce('Progresso zerado.');
+    announce(t('resetDone'));
   });
 
   /* rotas */
@@ -805,5 +803,47 @@
     }
   });
 
+  /* idioma */
+
+  function applyLang() {
+    document.documentElement.lang = t('htmlLang');
+    const langs = document.getElementById('langs');
+    if (langs) {
+      langs.setAttribute('aria-label', t('language'));
+      for (const b of langs.children) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    }
+    warning.textContent = t('storage');
+    const set = (id, key) => { const n = document.getElementById(id); if (n) n.textContent = t(key); };
+    set('leave-title', 'leaveTitle');
+    set('leave-text', 'leaveText');
+    set('leave-confirm', 'leaveGo');
+    set('reset-title', 'resetTitle');
+    set('reset-text', 'resetText');
+    set('reset-confirm', 'resetGo');
+    const lc = leaveDialog.querySelector('[data-close]');
+    if (lc) lc.textContent = t('leaveKeep');
+    const rc = resetDialog.querySelector('[data-close]');
+    if (rc) rc.textContent = t('cancel');
+  }
+
+  (function wireLangs() {
+    const langs = document.getElementById('langs');
+    if (!langs) return;
+    for (const b of langs.children) {
+      b.addEventListener('click', () => {
+        if (b.dataset.lang === lang || (round && !round.finished && isDirty())) {
+          if (b.dataset.lang === lang) return;
+        }
+        lang = b.dataset.lang === 'en' ? 'en' : 'pt';
+        Engine.setLang(lang);
+        try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* segue */ }
+        round = null;
+        applyLang();
+        route();
+      });
+    }
+  })();
+
+  applyLang();
   route();
 })();
